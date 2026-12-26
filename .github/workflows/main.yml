@@ -1,4 +1,4 @@
-name: Build CS2Crate Plugin JAR
+name: Build SpinCraft Plugin JAR
 
 on:
   push:
@@ -10,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'temurin'
@@ -19,5 +19,5 @@ jobs:
       - name: Upload JAR Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CS2Crate-2.1.0-jar
-          path: target/CS2Crate-*.jar
+          name: SpinCraft-2.1.2-jar
+          path: target/SpinCraft-*.jar
