@@ -1,0 +1,16 @@
+name: CS2Crate
+version: 2.0.0
+main: com.example.cs2crate.CS2CratePlugin
+api-version: '26.2'
+description: CS2-Style Multi-Crate & Bound Key Plugin for Paper 26.2
+commands:
+  crate:
+    description: จัดการและใช้งานกล่องสุ่มและกุญแจ CS2Crate
+    usage: /crate <admin|givekey|setchest|removechest|create|list|open|test|reload>
+permissions:
+  cs2crate.use:
+    description: สิทธิ์ในการเปิดกล่องสุ่มด้วยกุญแจ
+    default: true
+  cs2crate.admin:
+    description: สิทธิ์ในการจัดการกล่องสุ่ม เสกกุญแจ และตั้งค่า Drop Rate
+    default: op

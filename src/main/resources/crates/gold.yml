@@ -1,0 +1,48 @@
+# ========================================================
+#  Set 1: Chest Gold (ใช้ Key Gold เท่านั้น)
+#  สามารถก๊อปปี้ไฟล์นี้แล้วเปลี่ยนชื่อไฟล์เพื่อสร้างกล่องใหม่ได้ทันที
+# ========================================================
+display-name: "Chest Gold"
+theme-color: "GOLD"
+icon: "GOLD_BLOCK"
+
+key:
+  material: "TRIPWIRE_HOOK"
+  name: "Key Gold"
+  color: "GOLD"
+  glow: true
+  lore:
+    - "กุญแจสำหรับเปิด Chest Gold เท่านั้น"
+    - "คลิกขวาที่กล่อง Chest Gold เพื่อสุ่มของรางวัล"
+
+# พิกัดกล่องที่ผูกไว้ในแมพ (เพิ่มอัตโนมัติผ่านคำสั่ง /crate setchest gold)
+locations: []
+
+# รายการไอเทมเริ่มต้น (แก้ไขและปรับ Drop Rate ผ่าน /crate admin ได้ทันที)
+items:
+  common_gold_ingot:
+    drop-rate: 70.0
+    preset:
+      material: "GOLD_INGOT"
+      amount: 16
+      name: "ทองคำแท่งบริสุทธิ์"
+      color: "GRAY"
+  rare_golden_apple:
+    drop-rate: 25.0
+    preset:
+      material: "GOLDEN_APPLE"
+      amount: 8
+      name: "แอปเปิ้ลทองคำหายาก"
+      color: "AQUA"
+  legendary_gold_sword:
+    drop-rate: 5.0
+    preset:
+      material: "GOLDEN_SWORD"
+      amount: 1
+      name: "ดาบราชาทองคำในตำนาน"
+      color: "GOLD"
+      unbreakable: true
+      enchants:
+        sharpness: 5
+        fire_aspect: 2
+        looting: 3

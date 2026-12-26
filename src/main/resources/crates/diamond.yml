@@ -1,0 +1,50 @@
+# ========================================================
+#  Set 2: Chest Diamond (ใช้ Key Diamond เท่านั้น)
+#  สามารถก๊อปปี้ไฟล์นี้แล้วเปลี่ยนชื่อไฟล์เพื่อสร้างกล่องใหม่ได้ทันที
+# ========================================================
+display-name: "Chest Diamond"
+theme-color: "AQUA"
+icon: "DIAMOND_BLOCK"
+
+key:
+  material: "TRIPWIRE_HOOK"
+  name: "Key Diamond"
+  color: "AQUA"
+  glow: true
+  lore:
+    - "กุญแจสำหรับเปิด Chest Diamond เท่านั้น"
+    - "คลิกขวาที่กล่อง Chest Diamond เพื่อสุ่มของรางวัล"
+
+# พิกัดกล่องที่ผูกไว้ในแมพ (เพิ่มอัตโนมัติผ่านคำสั่ง /crate setchest diamond)
+locations: []
+
+# รายการไอเทมเริ่มต้น (แก้ไขและปรับ Drop Rate ผ่าน /crate admin ได้ทันที)
+items:
+  common_diamond:
+    drop-rate: 70.0
+    preset:
+      material: "DIAMOND"
+      amount: 4
+      name: "เพชรเจียระไน"
+      color: "GRAY"
+  rare_diamond_chestplate:
+    drop-rate: 25.0
+    preset:
+      material: "DIAMOND_CHESTPLATE"
+      amount: 1
+      name: "เกราะเพชรหายาก"
+      color: "AQUA"
+      enchants:
+        protection: 4
+        unbreaking: 3
+  legendary_netherite_sword:
+    drop-rate: 5.0
+    preset:
+      material: "NETHERITE_SWORD"
+      amount: 1
+      name: "ดาบเพชรเนเธอร์ไรท์ในตำนาน"
+      color: "GOLD"
+      enchants:
+        sharpness: 5
+        unbreaking: 3
+        mending: 1
