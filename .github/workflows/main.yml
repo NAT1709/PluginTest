@@ -19,5 +19,5 @@ jobs:
       - name: Upload JAR Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CS2Crate-2.0.0-jar
+          name: CS2Crate-2.1.0-jar
           path: target/CS2Crate-*.jar
