@@ -1,16 +1,16 @@
-name: CS2Crate
-version: 2.1.0
-main: com.example.cs2crate.CS2CratePlugin
+name: SpinCraft
+version: 2.1.2
+main: com.example.spincraft.SpinCraftPlugin
 api-version: '26.2'
-description: CS2-Style Multi-Crate with 3D Display Holograms, Chest Lid Animation & Near-Miss Suspense
+description: CS2-Style Multi-Crate with Persistent 3D Display Holograms, Chest Lid Animation & Near-Miss Suspense
 commands:
   crate:
-    description: จัดการและใช้งานกล่องสุ่มและกุญแจ CS2Crate
+    description: จัดการและใช้งานกล่องสุ่มและกุญแจ SpinCraft
     usage: /crate <admin|givekey|setchest|removechest|create|list|open|test|reload>
 permissions:
-  cs2crate.use:
+  spincraft.use:
     description: สิทธิ์ในการเปิดกล่องสุ่มด้วยกุญแจ
     default: true
-  cs2crate.admin:
+  spincraft.admin:
     description: สิทธิ์ในการจัดการกล่องสุ่ม เสกกุญแจ และตั้งค่า Drop Rate
     default: op

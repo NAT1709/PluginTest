@@ -4,8 +4,8 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.example</groupId>
-    <artifactId>CS2Crate</artifactId>
-    <version>2.1.0</version>
+    <artifactId>SpinCraft</artifactId>
+    <version>2.1.2</version>
     <packaging>jar</packaging>
 
     <properties>
@@ -30,7 +30,7 @@
     </dependencies>
 
     <build>
-        <finalName>CS2Crate-${project.version}</finalName>
+        <finalName>SpinCraft-${project.version}</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

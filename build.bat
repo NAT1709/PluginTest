@@ -1,6 +1,6 @@
 @echo off
 echo ==========================================
-echo  Building CS2Crate v2.1.0 for Paper 26.2
+echo  Building SpinCraft v2.1.2 for Paper 26.2
 echo ==========================================
 mvn clean package
 if %ERRORLEVEL% NEQ 0 (
@@ -10,5 +10,5 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b 1
 )
 echo.
-echo [SUCCESS] Your plugin JAR is ready at: target\CS2Crate-2.1.0.jar
+echo [SUCCESS] Your plugin JAR is ready at: target\SpinCraft-2.1.2.jar
 pause

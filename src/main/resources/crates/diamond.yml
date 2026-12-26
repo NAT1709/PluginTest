@@ -5,13 +5,11 @@ display-name: "Chest Diamond"
 theme-color: "AQUA"
 icon: "DIAMOND_BLOCK"
 
-# ตั้งค่า Hologram 3D เหนือกล่อง (รองรับ CustomModelData สำหรับ Resource Pack ในอนาคต)
 hologram:
   enabled: true
   floating-item: "DIAMOND_BLOCK"
   custom-model-data: 0
 
-# โอกาสเกิดฉากลุ้นเฉียด (Near-Miss) 0.0 - 1.0 (ไม่เปลี่ยน Drop Rate จริง)
 near-miss-chance: 0.45
 
 key:
