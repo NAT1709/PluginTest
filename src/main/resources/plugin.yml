@@ -1,8 +1,8 @@
 name: CS2Crate
-version: 2.0.0
+version: 2.1.0
 main: com.example.cs2crate.CS2CratePlugin
 api-version: '26.2'
-description: CS2-Style Multi-Crate & Bound Key Plugin for Paper 26.2
+description: CS2-Style Multi-Crate with 3D Display Holograms, Chest Lid Animation & Near-Miss Suspense
 commands:
   crate:
     description: จัดการและใช้งานกล่องสุ่มและกุญแจ CS2Crate

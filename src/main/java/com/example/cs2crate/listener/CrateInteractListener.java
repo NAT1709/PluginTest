@@ -41,16 +41,14 @@ public class CrateInteractListener implements Listener {
         event.setCancelled(true);
         Player player = event.getPlayer();
 
-        // คลิกซ้าย: เปิดหน้าต่างดูรายการของรางวัลและโอกาสตก (Preview)
         if (event.getAction() == Action.LEFT_CLICK_BLOCK) {
             if (player.isSneaking() && player.hasPermission("cs2crate.admin")) {
-                return; // เผื่อแอดมินกำลังกดย่อทุบกล่อง
+                return;
             }
             previewGUI.open(player, crate);
             return;
         }
 
-        // คลิกขวา: ตรวจสอบกุญแจและเริ่มหมุน CS2
         if (event.getAction() == Action.RIGHT_CLICK_BLOCK) {
             if (plugin.getSpinSession().isSpinning(player)) {
                 player.sendMessage(Component.text("คุณกำลังสุ่มกล่องอยู่แล้ว!", NamedTextColor.RED));
@@ -70,7 +68,6 @@ public class CrateInteractListener implements Listener {
                 return;
             }
 
-            // ตรวจสอบเข้มงวด: กุญแจต้องตรงกับ Chest นี้เท่านั้น!
             if (!heldKeyCrateId.equalsIgnoreCase(crate.getId())) {
                 CrateDefinition heldCrate = plugin.getCrateManager().getCrate(heldKeyCrateId);
                 String wrongKeyLabel = heldCrate != null ? heldCrate.getKeyName() : heldKeyCrateId;
@@ -83,17 +80,14 @@ public class CrateInteractListener implements Listener {
                 return;
             }
 
-            // กุญแจถูกต้อง -> หักกุญแจ 1 ดอกและเริ่มหมุนสุ่ม
             hand.setAmount(hand.getAmount() - 1);
-            Location effectCenter = block.getLocation().add(0.5, 0.5, 0.5);
-            plugin.getSpinSession().startSpin(player, crate, effectCenter);
+            plugin.getSpinSession().startSpin(player, crate, block.getLocation());
         }
     }
 
     private void denyAccess(Player player, Location blockLoc, Component message) {
         player.sendMessage(message);
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
-        // ดันผู้เล่นถอยหลังเบาๆ ให้รู้ว่าเปิดไม่ได้
         Vector push = player.getLocation().toVector().subtract(blockLoc.clone().add(0.5, 0, 0.5).toVector());
         if (push.lengthSquared() > 0.001) {
             push.normalize().multiply(0.45).setY(0.2);
@@ -101,7 +95,6 @@ public class CrateInteractListener implements Listener {
         }
     }
 
-    // ป้องกันการนำกุญแจไปวางเป็นบล็อก (เช่น Tripwire Hook)
     @EventHandler
     public void onKeyPlace(BlockPlaceEvent event) {
         if (plugin.getCrateManager().getKeyCrateId(event.getItemInHand()) != null) {
@@ -110,7 +103,6 @@ public class CrateInteractListener implements Listener {
         }
     }
 
-    // ป้องกันผู้เล่นทุบกล่องสุ่มที่ผูกพิกัดไว้
     @EventHandler
     public void onCrateBreak(BlockBreakEvent event) {
         CrateDefinition crate = plugin.getCrateManager().getCrateAtLocation(event.getBlock().getLocation());

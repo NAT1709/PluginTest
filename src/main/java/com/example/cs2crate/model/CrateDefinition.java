@@ -13,6 +13,11 @@ public class CrateDefinition {
     private NamedTextColor themeColor;
     private Material iconMaterial;
 
+    private boolean hologramEnabled = true;
+    private Material hologramItem = Material.CHEST;
+    private int hologramCustomModelData = 0;
+    private double nearMissChance = 0.45;
+
     private Material keyMaterial;
     private String keyName;
     private NamedTextColor keyColor;
@@ -46,6 +51,20 @@ public class CrateDefinition {
 
     public Material getIconMaterial() { return iconMaterial; }
     public void setIconMaterial(Material iconMaterial) { this.iconMaterial = iconMaterial; }
+
+    public boolean isHologramEnabled() { return hologramEnabled; }
+    public void setHologramEnabled(boolean hologramEnabled) { this.hologramEnabled = hologramEnabled; }
+
+    public Material getHologramItem() { return hologramItem; }
+    public void setHologramItem(Material hologramItem) { this.hologramItem = hologramItem; }
+
+    public int getHologramCustomModelData() { return hologramCustomModelData; }
+    public void setHologramCustomModelData(int hologramCustomModelData) { this.hologramCustomModelData = hologramCustomModelData; }
+
+    public double getNearMissChance() { return nearMissChance; }
+    public void setNearMissChance(double nearMissChance) {
+        this.nearMissChance = Math.max(0.0, Math.min(1.0, nearMissChance));
+    }
 
     public Material getKeyMaterial() { return keyMaterial; }
     public void setKeyMaterial(Material keyMaterial) { this.keyMaterial = keyMaterial; }

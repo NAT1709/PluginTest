@@ -6,6 +6,7 @@ import com.example.cs2crate.gui.SpinSession;
 import com.example.cs2crate.listener.CrateInteractListener;
 import com.example.cs2crate.manager.CrateManager;
 import com.example.cs2crate.manager.EffectManager;
+import com.example.cs2crate.manager.HologramManager;
 import com.example.cs2crate.model.CrateDefinition;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -24,6 +25,7 @@ import java.util.Locale;
 
 public class CS2CratePlugin extends JavaPlugin {
     private CrateManager crateManager;
+    private HologramManager hologramManager;
     private EffectManager effectManager;
     private SpinSession spinSession;
     private PreviewGUI previewGUI;
@@ -32,6 +34,7 @@ public class CS2CratePlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         this.crateManager = new CrateManager(this);
+        this.hologramManager = new HologramManager(this);
         this.effectManager = new EffectManager(this);
         this.spinSession = new SpinSession(this);
         this.previewGUI = new PreviewGUI();
@@ -44,10 +47,21 @@ public class CS2CratePlugin extends JavaPlugin {
         pm.registerEvents(adminGUI, this);
         pm.registerEvents(new CrateInteractListener(this, previewGUI), this);
 
-        getLogger().info("CS2Crate v2.0.0 enabled for Minecraft Paper 26.2!");
+        // สร้าง Hologram 3D หลังเซิร์ฟเวอร์โหลดโลกครบแล้ว 1 tick
+        Bukkit.getScheduler().runTaskLater(this, () -> hologramManager.reloadAllHolograms(), 1L);
+
+        getLogger().info("CS2Crate v2.1.0 enabled for Minecraft Paper 26.2!");
+    }
+
+    @Override
+    public void onDisable() {
+        if (hologramManager != null) {
+            hologramManager.removeAllHolograms();
+        }
     }
 
     public CrateManager getCrateManager() { return crateManager; }
+    public HologramManager getHologramManager() { return hologramManager; }
     public EffectManager getEffectManager() { return effectManager; }
     public SpinSession getSpinSession() { return spinSession; }
 
@@ -62,7 +76,6 @@ public class CS2CratePlugin extends JavaPlugin {
 
         String sub = args[0].toLowerCase(Locale.ROOT);
 
-        // คำสั่งที่ใช้ได้ทั้ง Console และ Player
         switch (sub) {
             case "givekey" -> {
                 if (!sender.hasPermission("cs2crate.admin")) {
@@ -99,7 +112,8 @@ public class CS2CratePlugin extends JavaPlugin {
             case "reload" -> {
                 if (!sender.hasPermission("cs2crate.admin")) return true;
                 crateManager.loadAllCrates();
-                sender.sendMessage(Component.text("[CS2Crate] โหลดไฟล์กล่องสุ่มทั้งหมดในโฟลเดอร์ crates/ เรียบร้อย (" + crateManager.getAllCrates().size() + " ชุด)", NamedTextColor.GREEN));
+                hologramManager.reloadAllHolograms();
+                sender.sendMessage(Component.text("[CS2Crate] โหลดกล่องสุ่มและ Hologram 3D เรียบร้อย (" + crateManager.getAllCrates().size() + " ชุด)", NamedTextColor.GREEN));
                 return true;
             }
             case "list" -> {
@@ -127,7 +141,6 @@ public class CS2CratePlugin extends JavaPlugin {
             }
         }
 
-        // คำสั่งเฉพาะ Player ในเกม
         if (!(sender instanceof Player player)) {
             sender.sendMessage("คำสั่งนี้ใช้ได้เฉพาะผู้เล่นในเกมเท่านั้น");
             return true;
@@ -167,7 +180,7 @@ public class CS2CratePlugin extends JavaPlugin {
                 crateManager.bindLocation(crate, targetBlock.getLocation());
                 player.sendMessage(Component.text("ผูกบล็อกนี้ให้เป็น ", NamedTextColor.GREEN)
                         .append(Component.text(crate.getDisplayName(), crate.getThemeColor(), TextDecoration.BOLD))
-                        .append(Component.text(" เรียบร้อย! (ต้องใช้ " + crate.getKeyName() + " เท่านั้น)", NamedTextColor.GRAY)));
+                        .append(Component.text(" พร้อม Hologram 3D เรียบร้อย!", NamedTextColor.GRAY)));
             }
             case "removechest" -> {
                 if (!player.hasPermission("cs2crate.admin")) return true;
@@ -176,7 +189,7 @@ public class CS2CratePlugin extends JavaPlugin {
                     player.sendMessage(Component.text("บล็อกที่มองอยู่ไม่ได้ถูกผูกเป็นกล่องสุ่ม", NamedTextColor.RED));
                     return true;
                 }
-                player.sendMessage(Component.text("ยกเลิกการผูกกล่องสุ่มที่บล็อกนี้เรียบร้อยแล้ว", NamedTextColor.YELLOW));
+                player.sendMessage(Component.text("ยกเลิกการผูกกล่องสุ่มและลบ Hologram เรียบร้อยแล้ว", NamedTextColor.YELLOW));
             }
             case "open" -> {
                 if (!player.hasPermission("cs2crate.use")) return true;
@@ -198,7 +211,7 @@ public class CS2CratePlugin extends JavaPlugin {
                     return true;
                 }
                 hand.setAmount(hand.getAmount() - 1);
-                spinSession.startSpin(player, crate, player.getLocation());
+                spinSession.startSpin(player, crate, null);
             }
             case "test" -> {
                 if (!player.hasPermission("cs2crate.admin")) return true;
@@ -211,7 +224,7 @@ public class CS2CratePlugin extends JavaPlugin {
                     player.sendMessage(Component.text("ไม่พบกล่องสุ่มชื่อ " + args[1], NamedTextColor.RED));
                     return true;
                 }
-                spinSession.startSpin(player, crate, player.getLocation());
+                spinSession.startSpin(player, crate, null);
             }
             default -> sendHelp(sender);
         }
@@ -220,14 +233,14 @@ public class CS2CratePlugin extends JavaPlugin {
     }
 
     private void sendHelp(CommandSender sender) {
-        sender.sendMessage(Component.text("=== คำสั่ง CS2Crate ===", NamedTextColor.GOLD, TextDecoration.BOLD));
+        sender.sendMessage(Component.text("=== คำสั่ง CS2Crate v2.1 ===", NamedTextColor.GOLD, TextDecoration.BOLD));
         sender.sendMessage(Component.text("/crate admin [id]", NamedTextColor.YELLOW).append(Component.text(" - เปิดหน้า UI แก้ไขของและ Drop Rate", NamedTextColor.GRAY)));
-        sender.sendMessage(Component.text("/crate setchest <id>", NamedTextColor.YELLOW).append(Component.text(" - ผูกบล็อกที่มองอยู่ให้เป็นกล่องสุ่ม", NamedTextColor.GRAY)));
-        sender.sendMessage(Component.text("/crate removechest", NamedTextColor.YELLOW).append(Component.text(" - ยกเลิกการผูกกล่องที่มองอยู่", NamedTextColor.GRAY)));
+        sender.sendMessage(Component.text("/crate setchest <id>", NamedTextColor.YELLOW).append(Component.text(" - ผูกบล็อกเป็นกล่องสุ่มพร้อม Hologram 3D", NamedTextColor.GRAY)));
+        sender.sendMessage(Component.text("/crate removechest", NamedTextColor.YELLOW).append(Component.text(" - ยกเลิกการผูกกล่องและลบ Hologram", NamedTextColor.GRAY)));
         sender.sendMessage(Component.text("/crate givekey <player> <id> [จำนวน]", NamedTextColor.YELLOW).append(Component.text(" - เสกกุญแจให้ผู้เล่น", NamedTextColor.GRAY)));
         sender.sendMessage(Component.text("/crate create <id>", NamedTextColor.YELLOW).append(Component.text(" - สร้างชุดกล่องและกุญแจใหม่ในโฟลเดอร์ crates/", NamedTextColor.GRAY)));
         sender.sendMessage(Component.text("/crate test <id>", NamedTextColor.YELLOW).append(Component.text(" - ทดลองสุ่มฟรี (สำหรับแอดมิน)", NamedTextColor.GRAY)));
-        sender.sendMessage(Component.text("/crate list | reload", NamedTextColor.YELLOW).append(Component.text(" - ดูรายการกล่อง / โหลดไฟล์ใหม่", NamedTextColor.GRAY)));
+        sender.sendMessage(Component.text("/crate list | reload", NamedTextColor.YELLOW).append(Component.text(" - ดูรายการกล่อง / โหลดไฟล์และ Hologram ใหม่", NamedTextColor.GRAY)));
     }
 
     @Override

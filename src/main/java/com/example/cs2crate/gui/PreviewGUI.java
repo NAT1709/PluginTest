@@ -47,7 +47,6 @@ public class PreviewGUI implements Listener {
             inv.setItem(i, display);
         }
 
-        // แถวล่างแสดงข้อมูลกุญแจที่ต้องใช้
         ItemStack glass = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
         ItemMeta gm = glass.getItemMeta();
         gm.displayName(Component.text(" "));

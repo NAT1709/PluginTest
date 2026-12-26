@@ -1,10 +1,18 @@
 # ========================================================
 #  Set 1: Chest Gold (ใช้ Key Gold เท่านั้น)
-#  สามารถก๊อปปี้ไฟล์นี้แล้วเปลี่ยนชื่อไฟล์เพื่อสร้างกล่องใหม่ได้ทันที
 # ========================================================
 display-name: "Chest Gold"
 theme-color: "GOLD"
 icon: "GOLD_BLOCK"
+
+# ตั้งค่า Hologram 3D เหนือกล่อง (รองรับ CustomModelData สำหรับ Resource Pack ในอนาคต)
+hologram:
+  enabled: true
+  floating-item: "GOLD_BLOCK"
+  custom-model-data: 0
+
+# โอกาสเกิดฉากลุ้นเฉียด (Near-Miss) 0.0 - 1.0 (ไม่เปลี่ยน Drop Rate จริง)
+near-miss-chance: 0.45
 
 key:
   material: "TRIPWIRE_HOOK"
@@ -15,10 +23,8 @@ key:
     - "กุญแจสำหรับเปิด Chest Gold เท่านั้น"
     - "คลิกขวาที่กล่อง Chest Gold เพื่อสุ่มของรางวัล"
 
-# พิกัดกล่องที่ผูกไว้ในแมพ (เพิ่มอัตโนมัติผ่านคำสั่ง /crate setchest gold)
 locations: []
 
-# รายการไอเทมเริ่มต้น (แก้ไขและปรับ Drop Rate ผ่าน /crate admin ได้ทันที)
 items:
   common_gold_ingot:
     drop-rate: 70.0

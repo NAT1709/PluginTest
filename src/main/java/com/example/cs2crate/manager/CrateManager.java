@@ -6,10 +6,7 @@ import com.example.cs2crate.model.CrateItem;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
+import org.bukkit.*;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.enchantments.Enchantment;
@@ -36,21 +33,8 @@ public class CrateManager {
         loadAllCrates();
     }
 
-    public File getCratesFolder() {
-        return cratesFolder;
-    }
-
-    public NamespacedKey getKeyCrateIdTag() {
-        return keyCrateIdTag;
-    }
-
-    public Collection<CrateDefinition> getAllCrates() {
-        return crates.values();
-    }
-
-    public Set<String> getCrateIds() {
-        return crates.keySet();
-    }
+    public Collection<CrateDefinition> getAllCrates() { return crates.values(); }
+    public Set<String> getCrateIds() { return crates.keySet(); }
 
     public CrateDefinition getCrate(String id) {
         if (id == null) return null;
@@ -71,7 +55,6 @@ public class CrateManager {
             cratesFolder.mkdirs();
         }
 
-        // สร้าง Set ตัวอย่าง 2 ชุด (Gold และ Diamond) หากยังไม่มีไฟล์ในโฟลเดอร์ crates/
         File[] existing = cratesFolder.listFiles((dir, name) -> name.toLowerCase(Locale.ROOT).endsWith(".yml"));
         if (existing == null || existing.length == 0) {
             plugin.saveResource("crates/gold.yml", false);
@@ -98,20 +81,22 @@ public class CrateManager {
         def.setThemeColor(parseColor(cfg.getString("theme-color", "GOLD"), NamedTextColor.GOLD));
         def.setIconMaterial(parseMaterial(cfg.getString("icon", "CHEST"), Material.CHEST));
 
-        // ข้อมูลกุญแจเฉพาะกล่อง
+        def.setHologramEnabled(cfg.getBoolean("hologram.enabled", true));
+        def.setHologramItem(parseMaterial(cfg.getString("hologram.floating-item", def.getIconMaterial().name()), def.getIconMaterial()));
+        def.setHologramCustomModelData(cfg.getInt("hologram.custom-model-data", 0));
+        def.setNearMissChance(cfg.getDouble("near-miss-chance", 0.45));
+
         def.setKeyMaterial(parseMaterial(cfg.getString("key.material", "TRIPWIRE_HOOK"), Material.TRIPWIRE_HOOK));
         def.setKeyName(cfg.getString("key.name", "Key " + id));
         def.setKeyColor(parseColor(cfg.getString("key.color", "YELLOW"), NamedTextColor.YELLOW));
         def.setKeyGlow(cfg.getBoolean("key.glow", true));
         def.setKeyLore(cfg.getStringList("key.lore"));
 
-        // พิกัดกล่องที่ผูกไว้ในแมพ
         for (String locStr : cfg.getStringList("locations")) {
             def.getBoundLocations().add(locStr);
             locationToCrateId.put(locStr, id);
         }
 
-        // รายการไอเทมในกล่อง
         ConfigurationSection itemsSection = cfg.getConfigurationSection("items");
         if (itemsSection != null) {
             for (String itemKey : itemsSection.getKeys(false)) {
@@ -121,7 +106,6 @@ public class CrateManager {
                 double rate = entry.getDouble("drop-rate", 10.0);
                 ItemStack stack = entry.getItemStack("item");
 
-                // รองรับ preset แบบอ่านง่ายสำหรับการแก้ไขไฟล์ .yml ด้วยมือ
                 if (stack == null && entry.isConfigurationSection("preset")) {
                     stack = parsePresetItem(entry.getConfigurationSection("preset"));
                 }
@@ -170,6 +154,11 @@ public class CrateManager {
         cfg.set("theme-color", def.getThemeColor().toString().toUpperCase(Locale.ROOT));
         cfg.set("icon", def.getIconMaterial().name());
 
+        cfg.set("hologram.enabled", def.isHologramEnabled());
+        cfg.set("hologram.floating-item", def.getHologramItem().name());
+        cfg.set("hologram.custom-model-data", def.getHologramCustomModelData());
+        cfg.set("near-miss-chance", def.getNearMissChance());
+
         cfg.set("key.material", def.getKeyMaterial().name());
         cfg.set("key.name", def.getKeyName());
         cfg.set("key.color", def.getKeyColor().toString().toUpperCase(Locale.ROOT));
@@ -202,6 +191,9 @@ public class CrateManager {
         def.setDisplayName("Chest " + cap);
         def.setThemeColor(NamedTextColor.LIGHT_PURPLE);
         def.setIconMaterial(Material.CHEST);
+        def.setHologramEnabled(true);
+        def.setHologramItem(Material.EMERALD_BLOCK);
+        def.setNearMissChance(0.45);
         def.setKeyMaterial(Material.TRIPWIRE_HOOK);
         def.setKeyName("Key " + cap);
         def.setKeyColor(NamedTextColor.LIGHT_PURPLE);
@@ -211,7 +203,6 @@ public class CrateManager {
                 "คลิกขวาที่กล่องเพื่อสุ่มของรางวัล"
         ));
 
-        // ใส่ของตัวอย่าง 1 ชิ้น
         def.getItems().add(new CrateItem("starter_item", new ItemStack(Material.EMERALD, 4), 50.0));
 
         crates.put(id, def);
@@ -240,7 +231,6 @@ public class CrateManager {
                 meta.setEnchantmentGlintOverride(true);
             }
 
-            // ฝังแท็ก ID ของกล่องลงในกุญแจ เพื่อบังคับให้ใช้ได้กับกล่องนี้เท่านั้น
             meta.getPersistentDataContainer().set(keyCrateIdTag, PersistentDataType.STRING, def.getId());
             key.setItemMeta(meta);
         }
@@ -254,7 +244,6 @@ public class CrateManager {
 
     public void bindLocation(CrateDefinition def, Location loc) {
         String locStr = serializeLocation(loc);
-        // หากพิกัดเดิมเคยผูกกับกล่องอื่น ให้ถอดออกก่อน
         String oldCrateId = locationToCrateId.remove(locStr);
         if (oldCrateId != null && crates.containsKey(oldCrateId)) {
             CrateDefinition oldDef = crates.get(oldCrateId);
@@ -265,6 +254,10 @@ public class CrateManager {
         def.getBoundLocations().add(locStr);
         locationToCrateId.put(locStr, def.getId());
         saveCrate(def);
+
+        if (plugin.getHologramManager() != null) {
+            plugin.getHologramManager().spawnHologram(def, loc, locStr);
+        }
     }
 
     public boolean unbindLocation(Location loc) {
@@ -276,6 +269,10 @@ public class CrateManager {
         if (oldDef != null) {
             oldDef.getBoundLocations().remove(locStr);
             saveCrate(oldDef);
+        }
+
+        if (plugin.getHologramManager() != null) {
+            plugin.getHologramManager().removeHologramAt(locStr);
         }
         return true;
     }
@@ -312,6 +309,19 @@ public class CrateManager {
 
     public static String serializeLocation(Location loc) {
         return loc.getWorld().getName() + "," + loc.getBlockX() + "," + loc.getBlockY() + "," + loc.getBlockZ();
+    }
+
+    public static Location deserializeLocation(String str) {
+        if (str == null) return null;
+        String[] parts = str.split(",");
+        if (parts.length != 4) return null;
+        World world = Bukkit.getWorld(parts[0]);
+        if (world == null) return null;
+        try {
+            return new Location(world, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     private NamedTextColor parseColor(String name, NamedTextColor fallback) {

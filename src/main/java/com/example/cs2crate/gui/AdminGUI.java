@@ -30,7 +30,6 @@ public class AdminGUI implements Listener {
         this.plugin = plugin;
     }
 
-    // หน้าเลือกกล่องสุ่มทั้งหมดจากโฟลเดอร์ crates/
     public void openCrateSelector(Player admin) {
         List<CrateDefinition> all = new ArrayList<>(plugin.getCrateManager().getAllCrates());
         SelectorHolder holder = new SelectorHolder(all);
@@ -65,7 +64,6 @@ public class AdminGUI implements Listener {
         admin.openInventory(inv);
     }
 
-    // หน้าแก้ไขไอเทมและ Drop Rate ของกล่องที่เลือก
     public void openCrateEditor(Player admin, CrateDefinition crate) {
         EditorHolder holder = new EditorHolder(crate.getId());
         Inventory inv = Bukkit.createInventory(holder, 54,
@@ -131,7 +129,6 @@ public class AdminGUI implements Listener {
         int slot = event.getRawSlot();
         if (slot < 0 || slot >= event.getInventory().getSize()) return;
 
-        // 1. หน้าเลือกกล่องสุ่ม
         if (holder instanceof SelectorHolder selector) {
             if (slot < selector.crates().size()) {
                 CrateDefinition chosen = selector.crates().get(slot);
@@ -147,7 +144,6 @@ public class AdminGUI implements Listener {
             return;
         }
 
-        // 2. หน้าแก้ไขกล่องสุ่ม
         if (holder instanceof EditorHolder editor) {
             CrateDefinition crate = plugin.getCrateManager().getCrate(editor.crateId());
             if (crate == null) {
@@ -178,7 +174,7 @@ public class AdminGUI implements Listener {
             }
             if (slot == 50) {
                 admin.closeInventory();
-                plugin.getSpinSession().startSpin(admin, crate, admin.getLocation());
+                plugin.getSpinSession().startSpin(admin, crate, null);
                 return;
             }
             if (slot == 53) {

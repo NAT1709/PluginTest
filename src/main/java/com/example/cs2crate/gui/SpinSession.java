@@ -7,10 +7,9 @@ import com.example.cs2crate.model.Rarity;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.Sound;
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.Lidded;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -22,19 +21,35 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
 
 public class SpinSession implements Listener {
     private final CS2CratePlugin plugin;
     private final Map<UUID, ActiveSpin> activeSpins = new HashMap<>();
+    private final Map<String, Integer> openChestCounters = new HashMap<>();
+    private final Random random = new Random();
 
     // จังหวะชะลอความเร็วแบบ CS2 (หน่วยเป็น tick)
     private static final int[] SPIN_DELAYS = {
             1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 8, 11, 15
     };
 
-    private record ActiveSpin(CrateDefinition crate, CrateItem winner, Location effectCenter) {}
+    private static class ActiveSpin {
+        final CrateDefinition crate;
+        final CrateItem winner;
+        final Location chestBlockLoc;
+        final Location effectCenter;
+        BukkitTask particleTask;
+
+        ActiveSpin(CrateDefinition crate, CrateItem winner, Location chestBlockLoc, Location effectCenter) {
+            this.crate = crate;
+            this.winner = winner;
+            this.chestBlockLoc = chestBlockLoc;
+            this.effectCenter = effectCenter;
+        }
+    }
 
     public SpinSession(CS2CratePlugin plugin) {
         this.plugin = plugin;
@@ -44,7 +59,7 @@ public class SpinSession implements Listener {
         return activeSpins.containsKey(player.getUniqueId());
     }
 
-    public void startSpin(Player player, CrateDefinition crate, Location effectCenter) {
+    public void startSpin(Player player, CrateDefinition crate, Location chestBlockLoc) {
         if (activeSpins.containsKey(player.getUniqueId())) {
             player.sendMessage(Component.text("คุณกำลังสุ่มกล่องอยู่แล้ว!", NamedTextColor.RED));
             return;
@@ -54,15 +69,40 @@ public class SpinSession implements Listener {
             return;
         }
 
+        // 1. สุ่มผู้ชนะจริงตาม Drop Rate 100% (ไม่มีการโกงเรท)
         int totalSteps = SPIN_DELAYS.length;
         int winningReelIndex = totalSteps + 4; // ช่องกลาง (slot 13) คือ offset + 4
         List<CrateItem> reel = new ArrayList<>();
         for (int i = 0; i < winningReelIndex + 10; i++) {
             reel.add(plugin.getCrateManager().pickRandomItem(crate));
         }
-
         CrateItem winner = reel.get(winningReelIndex);
-        activeSpins.put(player.getUniqueId(), new ActiveSpin(crate, winner, effectCenter));
+
+        // 2. ระบบลุ้นเฉียด (Near-Miss Suspense):
+        //    หากผู้ชนะไม่ใช่ระดับตำนาน มีโอกาสวางของระดับตำนานไว้ติดช่องหยุด (ซ้ายหรือขวา 1 ช่อง) เพื่อเพิ่มความลุ้นแบบ CS2
+        if (winner.getRarity() != Rarity.LEGENDARY && random.nextDouble() < crate.getNearMissChance()) {
+            List<CrateItem> legendaries = crate.getItems().stream()
+                    .filter(item -> item.getRarity() == Rarity.LEGENDARY)
+                    .toList();
+            if (!legendaries.isEmpty()) {
+                CrateItem decoy = legendaries.get(random.nextInt(legendaries.size()));
+                int nearSlot = random.nextBoolean() ? winningReelIndex - 1 : winningReelIndex + 1;
+                reel.set(nearSlot, decoy);
+            }
+        }
+
+        Location effectCenter = chestBlockLoc != null
+                ? chestBlockLoc.clone().add(0.5, 0.6, 0.5)
+                : player.getLocation();
+
+        ActiveSpin spin = new ActiveSpin(crate, winner, chestBlockLoc, effectCenter);
+        activeSpins.put(player.getUniqueId(), spin);
+
+        // 3. อนิเมชันฝากล่องเปิดจริง + พาร์ติเคิลพุ่งขึ้นรอบกล่องระหว่างหมุน
+        if (chestBlockLoc != null) {
+            openPhysicalChest(chestBlockLoc);
+            spin.particleTask = startChestSpinParticles(chestBlockLoc, crate);
+        }
 
         SpinHolder holder = new SpinHolder();
         Inventory inv = Bukkit.createInventory(holder, 27,
@@ -74,6 +114,72 @@ public class SpinSession implements Listener {
 
         player.openInventory(inv);
         scheduleNextStep(player, inv, reel, 0);
+    }
+
+    private void openPhysicalChest(Location blockLoc) {
+        String key = blockLoc.getWorld().getName() + "," + blockLoc.getBlockX() + "," + blockLoc.getBlockY() + "," + blockLoc.getBlockZ();
+        int count = openChestCounters.getOrDefault(key, 0) + 1;
+        openChestCounters.put(key, count);
+
+        if (count == 1) {
+            Block block = blockLoc.getBlock();
+            if (block.getState() instanceof Lidded lidded) {
+                lidded.open();
+            }
+            blockLoc.getWorld().playSound(blockLoc, Sound.BLOCK_CHEST_OPEN, 0.9f, 1.1f);
+        }
+    }
+
+    private void closePhysicalChest(Location blockLoc) {
+        if (blockLoc == null || blockLoc.getWorld() == null) return;
+        String key = blockLoc.getWorld().getName() + "," + blockLoc.getBlockX() + "," + blockLoc.getBlockY() + "," + blockLoc.getBlockZ();
+        int count = openChestCounters.getOrDefault(key, 1) - 1;
+        if (count <= 0) {
+            openChestCounters.remove(key);
+            Block block = blockLoc.getBlock();
+            if (block.getState() instanceof Lidded lidded) {
+                lidded.close();
+            }
+            blockLoc.getWorld().playSound(blockLoc, Sound.BLOCK_CHEST_CLOSE, 0.8f, 1.0f);
+        } else {
+            openChestCounters.put(key, count);
+        }
+    }
+
+    private BukkitTask startChestSpinParticles(Location blockLoc, CrateDefinition crate) {
+        Color dustColor = mapThemeColor(crate.getThemeColor());
+        Particle.DustOptions dust = new Particle.DustOptions(dustColor, 1.2f);
+        Location center = blockLoc.clone().add(0.5, 0.7, 0.5);
+
+        return new BukkitRunnable() {
+            double angle = 0;
+
+            @Override
+            public void run() {
+                World world = center.getWorld();
+                if (world == null) {
+                    cancel();
+                    return;
+                }
+                for (int i = 0; i < 2; i++) {
+                    double a = angle + (i * Math.PI);
+                    double x = Math.cos(a) * 0.75;
+                    double z = Math.sin(a) * 0.75;
+                    double y = (angle % 1.2) * 0.7;
+                    world.spawnParticle(Particle.DUST, center.clone().add(x, y, z), 1, 0.02, 0.02, 0.02, dust);
+                }
+                world.spawnParticle(Particle.END_ROD, center.clone().add(0, 0.3, 0), 1, 0.25, 0.25, 0.25, 0.03);
+                angle += 0.35;
+            }
+        }.runTaskTimer(plugin, 0L, 2L);
+    }
+
+    private Color mapThemeColor(NamedTextColor color) {
+        if (color == NamedTextColor.AQUA || color == NamedTextColor.BLUE) return Color.fromRGB(0, 220, 255);
+        if (color == NamedTextColor.GREEN) return Color.fromRGB(85, 255, 85);
+        if (color == NamedTextColor.LIGHT_PURPLE || color == NamedTextColor.DARK_PURPLE) return Color.fromRGB(220, 85, 255);
+        if (color == NamedTextColor.RED) return Color.fromRGB(255, 70, 70);
+        return Color.fromRGB(255, 215, 0);
     }
 
     private void scheduleNextStep(Player player, Inventory inv, List<CrateItem> reel, int step) {
@@ -90,7 +196,7 @@ public class SpinSession implements Listener {
                 public void run() {
                     finishSpin(player);
                 }
-            }.runTaskLater(plugin, 20L);
+            }.runTaskLater(plugin, 22L);
             return;
         }
 
@@ -131,15 +237,24 @@ public class SpinSession implements Listener {
 
     private void finishSpin(Player player) {
         ActiveSpin spin = activeSpins.remove(player.getUniqueId());
-        if (spin == null || !player.isOnline()) return;
+        if (spin == null) return;
+
+        if (spin.particleTask != null) {
+            spin.particleTask.cancel();
+        }
+        if (spin.chestBlockLoc != null) {
+            closePhysicalChest(spin.chestBlockLoc);
+        }
+
+        if (!player.isOnline()) return;
 
         if (player.getOpenInventory().getTopInventory().getHolder() instanceof SpinHolder) {
             player.closeInventory();
         }
 
-        HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(spin.winner().getItem());
+        HashMap<Integer, ItemStack> leftover = player.getInventory().addItem(spin.winner.getItem());
         leftover.values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
-        plugin.getEffectManager().playRewardEffect(player, spin.crate(), spin.winner(), spin.effectCenter());
+        plugin.getEffectManager().playRewardEffect(player, spin.crate, spin.winner, spin.effectCenter);
     }
 
     private ItemStack createPane(Material mat, String name, NamedTextColor color) {

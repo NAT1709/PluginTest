@@ -56,7 +56,6 @@ public class EffectManager implements Listener {
     private void playLegendaryEffect(Player player, CrateDefinition crate, Component itemName, Location origin) {
         World world = origin.getWorld();
 
-        // 1. Title กลางจอ
         Title title = Title.title(
                 Component.text("★ LEGENDARY! ★", NamedTextColor.GOLD, TextDecoration.BOLD),
                 itemName.colorIfAbsent(NamedTextColor.YELLOW),
@@ -64,12 +63,10 @@ public class EffectManager implements Listener {
         );
         player.showTitle(title);
 
-        // 2. เสียงอลังการ + ฟ้าผ่าแบบไม่มีดาเมจ
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f);
         player.playSound(player.getLocation(), Sound.ITEM_TOTEM_USE, 0.7f, 1.1f);
         world.strikeLightningEffect(origin);
 
-        // 3. ประกาศทั้งเซิร์ฟเวอร์
         Bukkit.broadcast(Component.text("✦ ", NamedTextColor.YELLOW)
                 .append(Component.text(player.getName(), NamedTextColor.WHITE, TextDecoration.BOLD))
                 .append(Component.text(" เปิด ", NamedTextColor.GRAY))
@@ -79,12 +76,10 @@ public class EffectManager implements Listener {
                 .append(itemName.colorIfAbsent(NamedTextColor.GOLD))
                 .append(Component.text(" ✦", NamedTextColor.YELLOW)));
 
-        // 4. จุดพลุสีทอง 3 นัดรอบกล่อง/ผู้เล่น (ไม่ทำดาเมจ)
         spawnSafeFirework(origin.clone().add(1.5, 0.8, 0));
         spawnSafeFirework(origin.clone().add(-1.5, 0.8, 1.0));
         spawnSafeFirework(origin.clone().add(0, 0.8, -1.5));
 
-        // 5. เกลียวแสงสีทองพุ่งขึ้นฟ้า
         Particle.DustOptions goldDust = new Particle.DustOptions(Color.fromRGB(255, 215, 0), 1.6f);
         new BukkitRunnable() {
             double y = 0;
